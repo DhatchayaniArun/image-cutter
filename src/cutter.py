@@ -1,10 +1,30 @@
 import cv2
 import numpy as np
 import os
+from PIL import Image
 
 class ImageCutter:
     def __init__(self):
         pass
+    
+    def pil_to_cv2(self, pil_image):
+        """Convert PIL Image to OpenCV format."""
+        # Convert PIL image to RGB if it's not already
+        if pil_image.mode != 'RGB':
+            pil_image = pil_image.convert('RGB')
+        # Convert to numpy array
+        numpy_image = np.array(pil_image)
+        # Convert RGB to BGR (OpenCV format)
+        opencv_image = cv2.cvtColor(numpy_image, cv2.COLOR_RGB2BGR)
+        return opencv_image
+    
+    def cv2_to_pil(self, cv2_image):
+        """Convert OpenCV image to PIL Image."""
+        # Convert BGR to RGB
+        rgb_image = cv2.cvtColor(cv2_image, cv2.COLOR_BGR2RGB)
+        # Convert to PIL Image
+        pil_image = Image.fromarray(rgb_image)
+        return pil_image
 
     def load_image(self, path):
         """Loads an image from the specified path."""
@@ -96,6 +116,38 @@ class ImageCutter:
                 saved_paths.append(path)
         
         return saved_paths
+    
+    def cut_image_from_pil(self, pil_image):
+        """
+        Main method for Gradio: accepts a PIL image and returns a list of PIL images.
+        This is the entry point for the Gradio interface.
+        
+        Args:
+            pil_image: PIL Image object
+            
+        Returns:
+            List of PIL Image objects (the cut panels)
+        """
+        if pil_image is None:
+            return []
+        
+        # Convert PIL to OpenCV format
+        cv2_image = self.pil_to_cv2(pil_image)
+        
+        # Use existing detection logic
+        boxes = self.detect_boundaries(cv2_image)
+        
+        if not boxes:
+            # If no panels detected, return the original image
+            return [pil_image]
+        
+        # Use existing split logic
+        cv2_panels = self.split_image(cv2_image, boxes)
+        
+        # Convert all panels back to PIL
+        pil_panels = [self.cv2_to_pil(panel) for panel in cv2_panels]
+        
+        return pil_panels
 
 if __name__ == "__main__":
     # Little test
